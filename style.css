@@ -247,3 +247,14 @@ footer,#test-button,#feedback,#mode{display:none}
 #pick-with:disabled,#pick-solo:disabled{opacity:.45}
 #btn-home{min-height:44px;font-size:16px;background:transparent;color:var(--green);box-shadow:inset 0 0 0 3px var(--green)}
 body[data-party="solo"] .guide-controls{display:none}
+
+/* Christmas variant chooser: independently overlays existing screens. */
+#variant-screen{position:fixed;inset:0;z-index:1000;background:var(--bg);padding:calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;overflow-y:auto}
+#variant-title{font-size:clamp(28px,5vw,48px);font-weight:900;color:var(--green);text-align:center}
+#variant-screen p{font-size:32px;font-weight:800;color:var(--green);text-align:center}
+#variant-normal,#variant-christmas{height:clamp(140px,22dvh,220px);width:min(86%,560px);font-size:clamp(22px,4vw,32px);font-weight:900}
+#variant-normal{background:var(--orange);color:var(--ink);box-shadow:0 6px 0 var(--orange-shadow)}
+#variant-christmas{background:transparent;color:var(--green);box-shadow:inset 0 0 0 4px var(--green)}
+#variant-normal:disabled,#variant-christmas:disabled{opacity:.45}
+#variant-normal:active,#variant-christmas:active{transform:translateY(3px)}
+#variant-back{min-height:44px;padding:8px 24px;font-size:16px;color:var(--green);background:transparent}

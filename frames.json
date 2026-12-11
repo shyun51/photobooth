@@ -6,17 +6,20 @@
   "2": {
     "name": "목사님과 함께 ①",
     "group": "with",
-    "guide": "on"
+    "guide": "on",
+    "variant": "normal"
   },
   "3": {
     "name": "목사님과 함께 ②",
     "group": "with",
-    "guide": "on"
+    "guide": "on",
+    "variant": "normal"
   },
   "4": {
     "name": "목사님과 함께 ③",
     "group": "with",
-    "guide": "on"
+    "guide": "on",
+    "variant": "normal"
   },
   "5": {
     "name": "미사용",
@@ -45,5 +48,23 @@
     "name": "혼자 찍기 ④",
     "group": "solo",
     "guide": "off"
+  },
+  "11": {
+    "name": "크리스마스 ①",
+    "group": "with",
+    "variant": "christmas",
+    "guide": "on"
+  },
+  "12": {
+    "name": "크리스마스 ②",
+    "group": "with",
+    "variant": "christmas",
+    "guide": "on"
+  },
+  "13": {
+    "name": "크리스마스 ③",
+    "group": "with",
+    "variant": "christmas",
+    "guide": "on"
   }
 }
