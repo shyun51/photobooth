@@ -899,13 +899,19 @@ refreshButtonState();
 // 프레임 검색과 가이드 — 기존 카메라 스트림과 촬영 캔버스는 변경하지 않습니다.
 const framePicker = document.querySelector('#frame-picker');
 let selectedParty = null;
+let selectedVariant = null;
 const pickScreen = document.querySelector('#pick-screen');
 const pickWith = document.querySelector('#pick-with');
 const pickSolo = document.querySelector('#pick-solo');
 const homeButton = document.querySelector('#btn-home');
+const variantScreen = document.querySelector('#variant-screen');
+const variantNormal = document.querySelector('#variant-normal');
+const variantChristmas = document.querySelector('#variant-christmas');
+const variantBack = document.querySelector('#variant-back');
 try {
   document.querySelector('#pick-title').textContent = APP_TITLE;
   pickScreen.hidden = false;
+  document.querySelector('#variant-title').textContent = APP_TITLE;
 } catch (error) { console.warn('선택 화면 초기화 실패:', error); }
 const resultFramePicker = document.querySelector('.frame-select');
 const guideCanvas = document.querySelector('#guide');
@@ -1064,7 +1070,7 @@ function buildFramePickers() {
   framePicker.replaceChildren(); resultFramePicker.replaceChildren();
   if (!selectedParty) return;
   FRAMES.forEach((frame, i) => {
-    if (!frameInParty(frame, selectedParty)) return;
+    if (!frameInParty(frame, selectedParty, selectedVariant)) return;
     const first = makeFrameButton(frame, i);
     const second = makeFrameButton(frame, i);
     framePicker.appendChild(first); resultFramePicker.appendChild(second);
@@ -1083,26 +1089,34 @@ frameSelectionObserver.observe(shotProgress, { attributes:true, attributeFilter:
 preview.addEventListener('playing', renderGuide);
 preview.addEventListener('emptied', renderGuide);
 document.addEventListener('visibilitychange', renderGuide);
-function frameInParty(frame, party) {
+function frameInParty(frame, party, variant = null) {
   const option = frameOptions[String(frame.n)];
   if (!option || !['with', 'solo'].includes(option.group)) {
     console.warn('그룹 미지정 프레임:', frame.n);
     return false;
   }
-  return option.enabled !== false && option.group === party;
+  if (option.enabled === false || option.group !== party) return false;
+  if (party === 'with') return (option.variant || 'normal') === variant;
+  return true;
 }
 function refreshPartyAvailability() {
   try {
     for (const [button, party, label] of [[pickWith,'with','목사님과 함께 찍기'],[pickSolo,'solo','혼자 찍기']]) {
-      const ready = FRAMES.some(frame => frameInParty(frame, party));
+      const ready = FRAMES.some(frame => party === 'with'
+        ? frameInParty(frame, 'with', 'normal') || frameInParty(frame, 'with', 'christmas')
+        : frameInParty(frame, 'solo'));
       button.disabled = !ready;
       button.textContent = ready ? label : label + ' · 준비 중';
     }
+    variantNormal.disabled = !FRAMES.some(frame => frameInParty(frame,'with','normal'));
+    variantChristmas.disabled = !FRAMES.some(frame => frameInParty(frame,'with','christmas'));
+    variantNormal.textContent = variantNormal.disabled ? '노말 버전 · 준비 중' : '노말 버전';
+    variantChristmas.textContent = variantChristmas.disabled ? '크리스마스 버전 · 준비 중' : '크리스마스 버전';
   } catch (error) { console.warn('그룹 목록 실패:', error); }
 }
 function selectPartyFrame() {
   try {
-    const choices = FRAMES.map((frame,i) => frameInParty(frame,selectedParty) ? i : -1).filter(i => i >= 0);
+    const choices = FRAMES.map((frame,i) => frameInParty(frame,selectedParty,selectedVariant) ? i : -1).filter(i => i >= 0);
     if (!choices.length) return;
     const saved = Number(stored('lastFrame','0'));
     selectedFrameIndex = choices.find(i => FRAMES[i].n === saved) ?? choices[0];
@@ -1110,20 +1124,38 @@ function selectPartyFrame() {
     renderGuide();
   } catch (error) { console.warn('프레임 선택 실패:', error); }
 }
-function chooseParty(party) {
+function chooseParty(party, variant = null) {
   try {
-    if (shooting || !FRAMES.some(frame => frameInParty(frame,party))) return;
+    if (shooting || !FRAMES.some(frame => frameInParty(frame,party,variant))) return;
     selectedParty = party;
+    selectedVariant = party === 'with' ? variant : null;
     document.body.dataset.party = party;
     pickScreen.hidden = true;
+    variantScreen.hidden = true;
     homeButton.hidden = false;
     selectPartyFrame();
     buildFramePickers();
     renderGuide();
   } catch (error) { console.warn('그룹 선택 실패:', error); }
 }
-pickWith.addEventListener('click', () => { try { chooseParty('with'); } catch(e) { console.warn(e); } });
+pickWith.addEventListener('click', () => {
+  try {
+    if (shooting || pickWith.disabled) return;
+    pickScreen.hidden = true;
+    variantScreen.hidden = false;
+    refreshPartyAvailability();
+  } catch (error) { console.warn('버전 선택 화면 실패:', error); }
+});
 pickSolo.addEventListener('click', () => { try { chooseParty('solo'); } catch(e) { console.warn(e); } });
+variantNormal.addEventListener('click', () => { try { chooseParty('with','normal'); } catch(e) { console.warn(e); } });
+variantChristmas.addEventListener('click', () => { try { chooseParty('with','christmas'); } catch(e) { console.warn(e); } });
+variantBack.addEventListener('click', () => {
+  try {
+    if (shooting) return;
+    variantScreen.hidden = true;
+    pickScreen.hidden = false;
+  } catch (error) { console.warn('이전 화면 실패:', error); }
+});
 homeButton.addEventListener('click', () => {
   try {
     if (shooting) return;
@@ -1132,7 +1164,9 @@ homeButton.addEventListener('click', () => {
     stopCamera();
     resetCameraUI('카메라 시작 버튼을 눌러주세요.');
     selectedParty = null;
+    selectedVariant = null;
     delete document.body.dataset.party;
+    variantScreen.hidden = true;
     homeButton.hidden = true;
     pickScreen.hidden = false;
     buildFramePickers();
